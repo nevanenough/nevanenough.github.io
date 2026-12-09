@@ -1,4 +1,4 @@
-import{n as e,t}from"./index-CAuMgyru.js";var n=e(),r=t(),i=`
+import{n as e,t}from"./index-CKKTY4il.js";var n=e(),r=t(),i=`
 attribute vec3 aPosition;
 
 uniform float uTime;
