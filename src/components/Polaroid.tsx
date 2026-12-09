@@ -17,6 +17,7 @@ type PolaroidProps = {
 
   className?: string;
   style?: CSSProperties;
+  layout?: "absolute" | "flow";
 
   width?: string;
   height?: string;
@@ -74,6 +75,7 @@ export default function Polaroid({
 
   className = "",
   style,
+  layout = "absolute",
 
   width = "clamp(180px, 20vw, 300px)",
   height = "clamp(240px, 26vw, 400px)",
@@ -205,7 +207,7 @@ export default function Polaroid({
   return (
     <div
       className={`
-        absolute
+        ${layout === "flow" ? "relative" : "absolute"}
 
         [--photo-active-width:var(--photo-small-width)]
         [--photo-active-height:var(--photo-small-height)]

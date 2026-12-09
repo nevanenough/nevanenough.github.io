@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import emailSvg from "./assets/email.svg";
 import githubSvg from "./assets/github.svg";
 import linkedinSvg from "./assets/linkedin.svg";
-import arrowSvg from "./assets/arrow.svg";
-
 import IntroAnimation from "./components/IntroAnimation";
 import Polaroid from "./components/Polaroid";
 import Blurb from "./components/Blurb";
@@ -17,73 +15,22 @@ import whRaspSide from "./assets/robot hand raspberry pi side.webp";
 import hhForearm from "./assets/arm forearm assembly.webp";
 import hhScrewCloseup from "./assets/arm unfortunate screw placement.webp";
 
-const SCROLL_LENGTH = 2000;
-const PLANE_TRAVEL = 2000;
-
 const BACKGROUND_SCROLL_SPEED = 0.5;
-const PLANE_SCROLL_SPEED = 1;
-
-const TILT_ROTATE_X = 25;
-const TILT_ROTATE_Y = -10;
-const TILT_ROTATE_Z = 20;
-
-const BTN_TILT_ROTATE_X = 25;
-const BTN_TILT_ROTATE_Y = -10;
-const BTN_TILT_ROTATE_Z = 25;
-
-type TooltipPhase = "visible" | "fading" | "hidden";
-
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
 
 export default function App() {
   const [isTilted, setIsTilted] = useState(false);
   const [isNavVisible, setIsNavVisible] = useState(true);
   const [showIntro, setShowIntro] = useState(true);
 
-  const [tooltipPhase, setTooltipPhase] =
-    useState<TooltipPhase>("visible");
-
-  const tooltipDismissedRef = useRef(false);
-  const tooltipTimeoutRef = useRef<number | null>(null);
-
   const lastScrollYRef = useRef(0);
 
-  const planeRef = useRef<HTMLDivElement | null>(null);
   const backgroundScrollRef = useRef<HTMLDivElement | null>(null);
-  const planeScrollRef = useRef<HTMLDivElement | null>(null);
 
   const transformTextRef = useRef<HTMLParagraphElement | null>(null);
   const headerTransformTextRef =
     useRef<HTMLParagraphElement | null>(null);
 
   const rafIdRef = useRef(0);
-  const latestScrollYRef = useRef(0);
-  const latestViewportHeightRef = useRef(0);
-
-  const applyTransformRef =
-    useRef<(scrollY: number) => void>(() => {});
-
-  const handleTooltipDismiss = useCallback(() => {
-    if (tooltipDismissedRef.current) return;
-
-    tooltipDismissedRef.current = true;
-    setTooltipPhase("fading");
-
-    tooltipTimeoutRef.current = window.setTimeout(() => {
-      tooltipTimeoutRef.current = null;
-      setTooltipPhase("hidden");
-    }, 500);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (tooltipTimeoutRef.current !== null) {
-        window.clearTimeout(tooltipTimeoutRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     const handleNavVisibility = () => {
@@ -100,7 +47,6 @@ export default function App() {
 
       if (delta > 0) {
         setIsNavVisible(false);
-        handleTooltipDismiss();
       } else {
         setIsNavVisible(true);
       }
@@ -117,97 +63,41 @@ export default function App() {
     return () => {
       window.removeEventListener("scroll", handleNavVisibility);
     };
-  }, [handleTooltipDismiss]);
-
-  useEffect(() => {
-    applyTransformRef.current = (scrollY: number) => {
-      const progress = clamp(scrollY / SCROLL_LENGTH, 0, 1);
-
-      const planeOffsetY = Math.round(
-        -progress * PLANE_TRAVEL * PLANE_SCROLL_SPEED + 100
-      );
-
-      const backgroundOffsetY = Math.round(
-        -progress * PLANE_TRAVEL * BACKGROUND_SCROLL_SPEED
-      );
-
-      if (planeScrollRef.current) {
-        planeScrollRef.current.style.transform =
-          `translate3d(0, ${planeOffsetY}px, 0)`;
-      }
-
-      if (backgroundScrollRef.current) {
-        backgroundScrollRef.current.style.transform =
-          `translate3d(0, ${backgroundOffsetY}px, 0)`;
-      }
-
-      const transformText =
-        `plane: translate3d(0, ${planeOffsetY}px, 0) | ` +
-        `background: translate3d(0, ${backgroundOffsetY}px, 0)`;
-
-      if (transformTextRef.current) {
-        transformTextRef.current.textContent = transformText;
-      }
-
-      if (headerTransformTextRef.current) {
-        headerTransformTextRef.current.textContent = transformText;
-      }
-    };
   }, []);
 
   useEffect(() => {
-    const readViewportHeight = () => {
-      return Math.round(
-        window.visualViewport?.height ?? window.innerHeight
-      );
-    };
-
-    const writeViewportHeight = (height: number) => {
-      if (latestViewportHeightRef.current === height) return;
-
-      latestViewportHeightRef.current = height;
-
-      document.documentElement.style.setProperty(
-        "--vvh",
-        `${height}px`
-      );
-    };
-
-    const updateScene = () => {
-      writeViewportHeight(readViewportHeight());
-      applyTransformRef.current(latestScrollYRef.current);
-    };
-
-    const scheduleUpdate = () => {
-      latestScrollYRef.current = window.scrollY;
-
+    const updateBackground = () => {
       if (rafIdRef.current) return;
 
       rafIdRef.current = window.requestAnimationFrame(() => {
         rafIdRef.current = 0;
-        updateScene();
+        const backgroundOffsetY = Math.round(
+          -window.scrollY * BACKGROUND_SCROLL_SPEED
+        );
+        const transform =
+          `translate3d(0, ${backgroundOffsetY}px, 0)`;
+
+        if (backgroundScrollRef.current) {
+          backgroundScrollRef.current.style.transform = transform;
+        }
+
+        const transformText = `background: ${transform}`;
+        if (transformTextRef.current) {
+          transformTextRef.current.textContent = transformText;
+        }
+        if (headerTransformTextRef.current) {
+          headerTransformTextRef.current.textContent = transformText;
+        }
       });
     };
 
-    const visualViewport = window.visualViewport;
-
-    latestScrollYRef.current = window.scrollY;
-    updateScene();
-
-    window.addEventListener("scroll", scheduleUpdate, {
+    updateBackground();
+    window.addEventListener("scroll", updateBackground, {
       passive: true,
     });
-    window.addEventListener("resize", scheduleUpdate);
-
-    visualViewport?.addEventListener("resize", scheduleUpdate);
-    visualViewport?.addEventListener("scroll", scheduleUpdate);
 
     return () => {
-      window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-
-      visualViewport?.removeEventListener("resize", scheduleUpdate);
-      visualViewport?.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("scroll", updateBackground);
 
       if (rafIdRef.current) {
         window.cancelAnimationFrame(rafIdRef.current);
@@ -239,66 +129,23 @@ export default function App() {
         <div className="flex items-start justify-between gap-6">
           <div>
             <p className="hidden font-mono text-[11px] uppercase tracking-[0.35em] text-[rgba(80,62,44,0.66)] md:block">
-              nevanenough
+              nevanenough.github.io
             </p>
 
-            <div className="mt-1 flex items-end gap-3">
+            <div className="mt-1 flex items-end align-middle gap-3">
               <div className="relative inline-block">
                 <div
-                  className="inline-block transition-transform duration-500 ease-out"
-                  style={{
-                    transform: isTilted
-                      ? `rotateX(${BTN_TILT_ROTATE_X}deg) rotateY(${BTN_TILT_ROTATE_Y}deg) rotateZ(${BTN_TILT_ROTATE_Z}deg)`
-                      : "none",
-                    transformOrigin: "50% 50%",
-                  }}
+                  aria-hidden="true"
+                  className="grid h-11 w-11 place-items-center border border-[rgba(80,62,44,0.82)] text-[12px] font-semibold transition-[transform,box-shadow,filter] duration-200 ease-out shadow-[0_1px_0_rgba(80,62,44,0.1)]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setIsTilted((prev) => !prev)}
-                    onMouseEnter={handleTooltipDismiss}
-                    onFocus={handleTooltipDismiss}
-                    aria-pressed={isTilted}
-                    aria-label={
-                      isTilted
-                        ? "Reset website tilt"
-                        : "Tilt website"
-                    }
-                    className="grid h-11 w-11 place-items-center border border-[rgba(80,62,44,0.82)] text-[12px] font-semibold transition-[transform,box-shadow,filter] duration-200 ease-out hover:shadow-lg hover:[filter:invert(63%)_sepia(21%)_saturate(478%)_hue-rotate(352deg)_brightness(60%)_contrast(87%)] shadow-[0_1px_0_rgba(80,62,44,0.1)]"
-                  >
-                    EL
-                  </button>
+                  EL
                 </div>
-
-                {tooltipPhase !== "hidden" && (
-                  <div
-                    role="tooltip"
-                    onMouseEnter={handleTooltipDismiss}
-                    className={`pointer-events-auto absolute left-full top-16 ml-3 cursor-default whitespace-nowrap comic-relief-regular text-[14px] tracking-[0.22em] text-black transition-opacity duration-500 ease-out ${
-                      tooltipPhase === "fading" || !isNavVisible
-                        ? "opacity-0"
-                        : "opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={arrowSvg}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute right-full mr-1 -top-4 h-8 w-8 shrink-0 -rotate-20"
-                    />
-                    I'm boring and hate fun button
-                  </div>
-                )}
               </div>
 
-              <div>
+              <div className="relative inline-block">
                 <h1 className="text-2xl font-semibold tracking-[0.08em] sm:text-3xl">
                   EVAN LU
                 </h1>
-
-                <p className="text-sm text-[rgba(80,62,44,0.72)]">
-                  Inspired by y-n10.com
-                </p>
               </div>
             </div>
           </div>
@@ -361,26 +208,11 @@ export default function App() {
       <main className="relative">
         <div
           className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-          style={{
-            perspective: "2200px",
-            perspectiveOrigin: "50% 50%",
-          }}
         >
           <div
-            className="absolute inset-0 transform-gpu [transform-style:preserve-3d]"
-            style={{
-              transform: isTilted
-                ? `rotateX(${TILT_ROTATE_X}deg) rotateY(${TILT_ROTATE_Y}deg) rotateZ(${TILT_ROTATE_Z}deg)`
-                : "rotateX(0deg) rotateY(0deg) rotateZ(0deg)",
-              transformOrigin: "50% 50%",
-              transition:
-                "transform 500ms cubic-bezier(0.16, 1, 0.3, 1)",
-            }}
+            ref={backgroundScrollRef}
+            className="absolute inset-0 transform-gpu will-change-transform"
           >
-            <div
-              ref={backgroundScrollRef}
-              className="absolute inset-0 transform-gpu will-change-transform"
-            >
               <div className="absolute left-1/2 top-1/2 h-[420vmax] w-[420vmax] -translate-x-1/2">
                 <div
                   className="absolute -inset-[100vmax]"
@@ -398,19 +230,15 @@ export default function App() {
                   }}
                 />
               </div>
-            </div>
+          </div>
+        </div>
 
-            <div
-              ref={planeScrollRef}
-              className="absolute inset-0 transform-gpu will-change-transform"
-            >
-              <div className="absolute inset-0 px-5 pt-24 pb-8 sm:px-8 lg:px-12">
-                <div className="relative mx-auto h-full w-full max-w-[1600px]">
-                  <div className="relative h-full px-6 py-10 sm:px-10 lg:px-16">
-                    <div
-                      ref={planeRef}
-                      className="absolute left-1/2 top-0 w-full max-w-[1320px] -translate-x-1/2 transform-gpu [transform-style:preserve-3d] [backface-visibility:hidden] [-webkit-backface-visibility:hidden]"
-                    >
+        <div className="relative z-10 px-2 pt-24 pb-8 sm:px-8 lg:px-12">
+          <div className="mx-auto w-full max-w-[1600px]">
+            <div className="px-3 py-10 sm:px-10 lg:px-16">
+              <div
+                className="relative mx-auto w-full max-w-[1320px]"
+              >
                       <div className="relative">
                         <div
                           aria-hidden="true"
@@ -430,20 +258,20 @@ export default function App() {
                                   <span className="h-px w-12 bg-[rgba(80,62,44,0.78)]" />
 
                                   <span className="font-mono text-[11px] uppercase tracking-[0.32em] text-[rgba(80,62,44,1)]">
-                                    Main plane
+                                    portfolio-website-workspace
                                   </span>
                                 </div>
 
                                 <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[rgba(80,62,44,1)]">
-                                  scroll-driven tilted surface
+                                  robotics technician
                                 </p>
 
                                 <h2 className="mt-3 max-w-[8ch] text-[clamp(3.6rem,7vw,8.5rem)] font-semibold leading-[0.88] tracking-[0.08em] text-[#111111]">
                                   EVAN LU
                                 </h2>
 
-                                <p className="mt-6 max-w-[30rem] text-sm leading-7 text-[rgba(80,62,44,1)] sm:text-base">
-                                  Put some words here.
+                                <p className="mt-6 max-w-[60%] text-sm leading-7 text-[rgba(80,62,44,1)] sm:text-base">
+                                  I'm a robotics technician, operator, and engineer with a passion for building and programming robots.
                                 </p>
                               </div>
 
@@ -482,19 +310,16 @@ export default function App() {
                             <div className="flex flex-col justify-between px-6 py-8 sm:px-10 sm:py-12">
                               <div>
                                 <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[rgba(80,62,44,0.55)]">
-                                  Scroll mapping
+                                  PS
                                 </p>
 
                                 <div className="mt-4 space-y-4 text-sm leading-7 text-[rgba(80,62,44,1)] sm:text-base">
                                   <p>
-                                    The real page contains an invisible
-                                    div with an arbitrary height.
+                                    Hi :)
                                   </p>
 
                                   <p>
-                                    Window scroll progress is converted
-                                    into separate translations for the
-                                    plane and background.
+                                    Hey :)
                                   </p>
                                 </div>
                               </div>
@@ -512,17 +337,13 @@ export default function App() {
                             </div>
                           </section>
 
-                          <section className="border-t border-[rgba(80,62,44,0.14)] px-14 py-12 sm:px-10 sm:py-8 lg:px-16 lg:py-16">
+                          <section className="border-t border-[rgba(80,62,44,0.14)] px-3 py-10 sm:px-8 sm:py-8 lg:px-16 lg:py-16">
                             <div className="space-y-10">
                               <div className="relative">
                                 <Blurb
                                   label="Projects 01 / Humanoid Robot Arm"
                                   title="Humanoid Robot Arm"
-                                  leftOffset="clamp(75px, 25vw, 450px)"
-                                  rightOffset="0px"
-                                  isTilted={isTilted}
-                                  tiltedPositionX="clamp(-225px, -12.5vw, 0px)"
-                                  tiltedPositionY="0px"
+                                  polaroidContainerClassName="h-[clamp(240px,calc(21vw_+_80px),400px)]"
                                   body="Introduce the robot arm project and its main goals."
                                   sections={[
                                     {
@@ -553,19 +374,13 @@ export default function App() {
                                         image={hhForearm}
                                         alt="Robot arm forearm assembly"
                                         caption="#completed forearm assembly"
-                                        anchorSide="left"
-                                        width="clamp(180px, 12vw, 240px)"
-                                        height="clamp(240px, 16vw, 320px)"
+                                        width="clamp(120px, 16vw, 240px)"
+                                        height="clamp(160px, 21vw, 320px)"
                                         style={{
-                                          top: "-10px",
-                                          right: "clamp(0px, 12vw, 200px)",
+                                          top: "10px",
+                                          left: "27.5%",
+                                          transform: "translateX(-50%)",
                                           zIndex: 65,
-                                        }}
-                                        smallScreen={{
-                                          width: "clamp(120px, 24vw, 156px)",
-                                          height: "clamp(160px, 32vw, 208px)",
-                                          top: "-20px",
-                                          right: "clamp(0px, 9vw, 156px)",
                                         }}
                                         rotate={-5}
                                         shadowX="0px"
@@ -584,19 +399,13 @@ export default function App() {
                                         image={hhScrewCloseup}
                                         alt="Robot arm screw placement"
                                         caption="Umm... didn't think about that"
-                                        anchorSide="left"
-                                        width="clamp(180px, 12vw, 240px)"
-                                        height="clamp(240px, 16vw, 320px)"
+                                        width="clamp(120px, 16vw, 240px)"
+                                        height="clamp(160px, 21vw, 320px)"
                                         style={{
-                                          top: "60px",
-                                          right: "0px",
+                                          top: "70px",
+                                          left: "72.5%",
+                                          transform: "translateX(-50%)",
                                           zIndex: 64,
-                                        }}
-                                        smallScreen={{
-                                          width: "clamp(120px, 24vw, 156px)",
-                                          height: "clamp(160px, 32vw, 208px)",
-                                          top: "150px",
-                                          right: "0px",
                                         }}
                                         rotate={3}
                                         shadowX="8px"
@@ -619,11 +428,8 @@ export default function App() {
                                 <Blurb
                                   label="Projects 02 / Wooden Robot Hand"
                                   title="Wooden Robot Hand"
-                                  leftOffset="0px"
-                                  rightOffset="clamp(100px, 30vw, 800px)"
-                                  isTilted={isTilted}
-                                  tiltedPositionX="0px"
-                                  tiltedPositionY="0px"
+                                  polaroidsOnRight
+                                  polaroidContainerClassName="flex min-h-[270px] flex-col justify-center gap-y-4"
                                   body="Introduce the project and its main goals."
                                   sections={[
                                     {
@@ -642,112 +448,75 @@ export default function App() {
                                   ]}
                                   polaroids={
                                     <>
-                                      <Polaroid
-                                        image={whRaspSide}
-                                        alt="Wooden robot hand displaying motor layout and Raspberry Pi"
-                                        caption="Raspberry Pi and Motor Layout"
-                                        anchorSide="right"
-                                        anchorGap="0px"
-                                        width="clamp(240px, 16vw, 320px)"
-                                        height="clamp(180px, 12vw, 240px)"
-                                        style={{
-                                          top: "0px",
-                                          zIndex: 65,
-                                        }}
-                                        smallScreen={{
-                                          width: "clamp(160px, 32vw, 208px)",
-                                          height: "clamp(120px, 24vw, 156px)",
-                                          top: "0px",
-                                          left: "25px"
-                                        }}
-                                        rotate={-7.5}
-                                        tiltedPositionX="0px"
-                                        tiltedPositionY="0px"
-                                        tiltedRotate={-12.5}
-                                        doShadow={false}
-                                        isTilted={isTilted}
-                                      />
+                                      <div className="flex w-full items-center justify-evenly">
+                                        <Polaroid
+                                          image={whRaspSide}
+                                          alt="Wooden robot hand displaying motor layout and Raspberry Pi"
+                                          caption="Raspberry Pi and Motor Layout"
+                                          layout="flow"
+                                          width="clamp(130px, 16vw, 320px)"
+                                          height="clamp(98px, 12vw, 240px)"
+                                          style={{
+                                            zIndex: 65,
+                                          }}
+                                          rotate={-7.5}
+                                          tiltedPositionX="0px"
+                                          tiltedPositionY="0px"
+                                          tiltedRotate={-12.5}
+                                          doShadow={false}
+                                          isTilted={isTilted}
+                                        />
 
-                                      <Polaroid
-                                        image={whPrototype}
-                                        alt="Wooden robot hand living hinge prototype"
-                                        caption="#Prototyping"
-                                        anchorSide="right"
-                                        anchorGap="0px"
-                                        width="clamp(180px, 12vw, 240px)"
-                                        height="clamp(240px, 16vw, 320px)"
-                                        style={{
-                                          top: "-3vw",
-                                          left: "20vw",
-                                          zIndex: 64,
-                                        }}
-                                        smallScreen={{
-                                          width: "clamp(120px, 24vw, 156px)",
-                                          height: "clamp(160px, 32vw, 208px)",
-                                          top: "150px",
-                                          left: "50px"
-                                        }}
-                                        rotate={5}
-                                        doShadow={false}
-                                        tiltedPositionX="7vw"
-                                        tiltedPositionY="-50px"
-                                        tiltedRotate={2.5}
-                                        isTilted={isTilted}
-                                      />
+                                        <Polaroid
+                                          image={whPrototype}
+                                          alt="Wooden robot hand living hinge prototype"
+                                          caption="#Prototyping"
+                                          layout="flow"
+                                          width="clamp(110px, 12vw, 240px)"
+                                          height="clamp(146px, 16vw, 320px)"
+                                          style={{
+                                            zIndex: 64,
+                                          }}
+                                          rotate={5}
+                                          doShadow={false}
+                                          tiltedRotate={2.5}
+                                          isTilted={isTilted}
+                                        />
+                                      </div>
 
-                                      <Polaroid
-                                        image={whWiring}
-                                        alt="Wooden robot hand motor controller wiring close-up"
-                                        caption="We love motor controller wiring"
-                                        anchorSide="right"
-                                        anchorGap="0px"
-                                        width="clamp(180px, 12vw, 240px)"
-                                        height="clamp(240px, 16vw, 320px)"
-                                        style={{
-                                          top: "0px",
-                                          left: "11vw",
-                                          zIndex: 63,
-                                        }}
-                                        smallScreen={{
-                                          width: "clamp(120px, 24vw, 156px)",
-                                          height: "clamp(160px, 32vw, 208px)",
-                                          top: "325px",
-                                          left: "50px"
-                                        }}
-                                        rotate={5}
-                                        doShadow={false}
-                                        tiltedPositionX="4vw"
-                                        tiltedPositionY="-90px"
-                                        tiltedRotate={-7.5}
-                                        isTilted={isTilted}
-                                      />
+                                      <div className="flex w-full items-center justify-evenly">
+                                        <Polaroid
+                                          image={whWiring}
+                                          alt="Wooden robot hand motor controller wiring close-up"
+                                          caption="We love motor controller wiring"
+                                          layout="flow"
+                                          width="clamp(110px, 12vw, 240px)"
+                                          height="clamp(146px, 16vw, 320px)"
+                                          style={{
+                                            zIndex: 63,
+                                          }}
+                                          rotate={5}
+                                          doShadow={false}
+                                          tiltedRotate={-7.5}
+                                          isTilted={isTilted}
+                                        />
 
-                                      <Polaroid
-                                        image={whCAD}
-                                        alt="Wooden robot hand CAD"
-                                        caption="First taste of Fusion 360"
-                                        anchorSide="right"
-                                        anchorGap="0px"
-                                        width="clamp(240px, 16vw, 320px)"
-                                        height="clamp(180px, 12vw, 240px)"
-                                        style={{
-                                          top: "8vw",
-                                          left: "12vw",
-                                          zIndex: 62,
-                                        }}
-                                        smallScreen={{
-                                          width: "clamp(160px, 32vw, 208px)",
-                                          height: "clamp(120px, 24vw, 156px)",
-                                          top: "500px",
-                                          left: "25px"
-                                        }}
-                                        rotate={-2.5}
-                                        tiltedPositionX="2vw"
-                                        tiltedPositionY="20px"
-                                        tiltedRotate={12.5}
-                                        doShadow={false}
-                                        isTilted={isTilted}
-                                      />
+                                        <Polaroid
+                                          image={whCAD}
+                                          alt="Wooden robot hand CAD"
+                                          caption="First taste of Fusion 360"
+                                          layout="flow"
+                                          width="clamp(130px, 16vw, 320px)"
+                                          height="clamp(98px, 12vw, 240px)"
+                                          style={{
+                                            zIndex: 62,
+                                          }}
+                                          rotate={-2.5}
+                                          tiltedRotate={12.5}
+                                          doShadow={false}
+                                          isTilted={isTilted}
+                                        />
+                                      </div>
                                     </>
                                   }
                                 />
@@ -758,19 +527,8 @@ export default function App() {
                       </div>
                     </div>
                   </div>
-                </div>
               </div>
-            </div>
-          </div>
         </div>
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none opacity-0"
-          style={{
-            height: `calc(${SCROLL_LENGTH}px + var(--vvh, 100vh))`,
-          }}
-        />
       </main>
     </div>
   );

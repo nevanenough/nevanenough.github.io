@@ -12,19 +12,12 @@ type BlurbProps = {
   title: ReactNode;
   body?: ReactNode;
   polaroids?: ReactNode;
+  polaroidsOnRight?: boolean;
+  polaroidContainerClassName?: string;
 
   bullets?: readonly ReactNode[];
   sections?: readonly BlurbSection[];
   children?: ReactNode;
-
-  // Accept any CSS length: "30px", "10vw", "clamp(...)", etc.
-  leftOffset?: string;
-  rightOffset?: string;
-
-  // Position offset applied while the plane is tilted.
-  tiltedPositionX?: string;
-  tiltedPositionY?: string;
-  isTilted?: boolean;
 
   className?: string;
   style?: CSSProperties;
@@ -56,36 +49,30 @@ export default function Blurb({
   children,
   polaroids,
 
-  leftOffset = "0px",
-  rightOffset = "0px",
-
-  tiltedPositionX = "0px",
-  tiltedPositionY = "0px",
-  isTilted = false,
+  polaroidsOnRight = false,
+  polaroidContainerClassName = "min-h-[400px]",
 
   className = "",
   style,
 }: BlurbProps) {
-  const tiltedPositionStyle: CSSProperties = {
-    transform: `translate3d(
-      ${isTilted ? tiltedPositionX : "0px"},
-      ${isTilted ? tiltedPositionY : "0px"},
-      0
-    )`,
-    transition: "transform 500ms cubic-bezier(0.16, 1, 0.3, 1)",
-  };
-
   return (
     <article
-      className={`relative ${className}`}
-      style={{
-        marginLeft: leftOffset,
-        marginRight: rightOffset,
-        ...tiltedPositionStyle,
-        ...style,
-      }}
+      className={`relative grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8 ${className}`}
+      style={style}
     >
-      <div className="relative max-w-3xl">
+      {polaroids != null && (
+        <div
+          className={`relative order-1 ${polaroidsOnRight ? "lg:order-2" : ""} ${polaroidContainerClassName}`}
+        >
+          {polaroids}
+        </div>
+      )}
+
+      <div
+        className={`relative order-2 max-w-3xl ${
+          polaroidsOnRight ? "lg:order-1" : ""
+        }`}
+      >
         {label != null && (
           <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[rgba(80,62,44,0.55)]">
             {label}
@@ -134,7 +121,6 @@ export default function Blurb({
           <div className={`mt-2 ${bodyClasses}`}>{children}</div>
         )}
 
-        {polaroids}
       </div>
     </article>
   );
