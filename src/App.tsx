@@ -239,7 +239,7 @@ export default function App() {
         <div className="flex items-start justify-between gap-6">
           <div>
             <p className="hidden font-mono text-[11px] uppercase tracking-[0.35em] text-[rgba(80,62,44,0.66)] md:block">
-              waffles-codes.github.io
+              nevanenough
             </p>
 
             <div className="mt-1 flex items-end gap-3">
@@ -327,7 +327,7 @@ export default function App() {
               </a>
 
               <a
-                href="https://github.com/waffles-codes"
+                href="https://github.com/nevanenough"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub"
